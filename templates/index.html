@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant Monitor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#06110c;--glass:rgba(255,255,255,.055);--line:rgba(255,255,255,.1);--txt:#eaf6ee;--mut:#8fb0a0;--g:#4ade80;--b:#38bdf8;--a:#fbbf24;--r:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Segoe UI,system-ui,sans-serif;color:var(--txt);padding:26px;background:var(--bg);overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;z-index:-1;width:560px;height:560px;border-radius:50%;filter:blur(110px);opacity:.35;animation:float 14s ease-in-out infinite alternate}
+body::before{background:#16a34a;top:-180px;left:-120px}
+body::after{background:#0ea5e9;bottom:-200px;right:-140px;animation-delay:-6s}
+@keyframes float{to{transform:translate(70px,50px)}}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+h1{margin:0;font-size:1.7rem;letter-spacing:.3px} h1 span{background:linear-gradient(90deg,#4ade80,#38bdf8);-webkit-background-clip:text;color:transparent}
+.sub{color:var(--mut);font-size:.85rem;margin-top:2px}
+.pill{padding:7px 15px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:.85rem;backdrop-filter:blur(10px)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:20px;backdrop-filter:blur(14px);box-shadow:0 10px 40px #0007}
+.card h2{margin:0 0 14px;font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:18px}
+@media(max-width:1100px){.grid{grid-template-columns:1fr 1fr}.cam-card{grid-column:1/-1}}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.cam-wrap{position:relative}
+.cam{width:100%;border-radius:16px;background:#000;aspect-ratio:4/3;object-fit:cover;display:block}
+.live{position:absolute;top:12px;left:12px;background:#0009;padding:4px 11px;border-radius:99px;font-size:.75rem;font-weight:700}
+.live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--r);margin-right:6px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+button,.btn{border:0;padding:10px 17px;border-radius:12px;font-weight:700;cursor:pointer;text-decoration:none;font-size:.85rem;background:linear-gradient(135deg,#4ade80,#22d3ee);color:#03200f}
+button.alt{background:var(--glass);color:var(--txt);border:1px solid var(--line)}
+button:disabled{opacity:.5}
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+.gauge{--p:0;--c:var(--g);width:170px;height:170px;margin:4px auto 14px;border-radius:50%;display:grid;place-items:center;position:relative;
+ background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.08) 0);transition:.6s;filter:drop-shadow(0 0 14px var(--c))}
+.gauge::before{content:"";position:absolute;inset:15px;background:#0c1a13;border-radius:50%}
+.gauge div{position:relative;text-align:center}.gauge b{font-size:2.3rem;display:block}.gauge small{color:var(--mut)}
+.center{text-align:center}.big{font-size:1.45rem;font-weight:700}.mut{color:var(--mut);font-size:.85rem}
+.ok{color:var(--g)}.warn{color:var(--a)}.bad{color:var(--r)}.wet{color:var(--b)}
+.cup{width:96px;height:120px;margin:2px auto 12px;border:3px solid var(--b);border-top:none;border-radius:0 0 26px 26px;position:relative;overflow:hidden;background:#38bdf811}
+.cup i{position:absolute;bottom:0;left:0;right:0;height:0;background:linear-gradient(#38bdf8,#0284c7);transition:height .8s}
+.cup i::before{content:"";position:absolute;top:-8px;left:-10%;width:120%;height:16px;border-radius:50%;background:#7dd3fc88;animation:wave 3s linear infinite}
+@keyframes wave{50%{transform:translateX(8%)}}
+.devs{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:18px}
+@media(max-width:1000px){.devs{grid-template-columns:repeat(2,1fr)}}
+.dev{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;gap:12px;align-items:center}
+.dev .ic{font-size:1.7rem}.dev b{display:block}.dev .st{font-size:.8rem;color:var(--mut)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#64748b}
+.dot.on{background:var(--g);box-shadow:0 0 9px var(--g)}.dot.off{background:var(--r);box-shadow:0 0 9px var(--r)}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.76rem;font-weight:600;background:rgba(255,255,255,.08)}
+.full{margin-top:18px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{color:var(--mut);text-align:left;font-weight:500;padding:9px;border-bottom:1px solid var(--line)}
+td{padding:9px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+td img{width:56px;height:42px;object-fit:cover;border-radius:8px}
+.scroll{max-height:380px;overflow:auto}
+.head2{display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🌿 Plant <span>Monitor</span></h1><div class="sub">Smart autonomous plant monitoring &amp; precision watering robot</div></div>
+  <div class="pill"><span id="rdot" class="dot"></span><span id="robot">Waiting for robot…</span> · last data <span id="seen">--</span></div>
+</header>
+
+<div class="grid">
+  <div class="card cam-card">
+    <h2>Live camera</h2>
+    <div class="cam-wrap"><img id="cam" class="cam" src="{{ stream_url }}" alt="ESP32-CAM"><span class="live"><i></i>LIVE</span></div>
+    <div class="btns">
+      <button id="capBtn" onclick="capture()">📸 Capture &amp; analyse now</button>
+      <button class="alt" onclick="toggleLive()">⏯ Pause / resume live</button>
+      <span id="busy" class="badge" style="display:none;align-self:center">⏳ Capturing &amp; analysing…</span>
+    </div>
+  </div>
+
+  <div class="card center">
+    <h2>Soil moisture</h2>
+    <div id="gauge" class="gauge"><div><b id="pct">--%</b><small>moisture</small></div></div>
+    <div class="big" id="sstat">--</div>
+    <div class="mut">Sensor ADC: <span id="adc">--</span></div>
+  </div>
+
+  <div style="display:grid;gap:18px">
+    <div class="card center">
+      <h2>Water to pour</h2>
+      <div class="cup"><i id="fill"></i></div>
+      <div class="big wet" id="water">-- ml</div>
+      <div class="mut" id="wnote">Waiting for soil data</div>
+    </div>
+    <div class="card">
+      <h2>Latest diagnosis</h2>
+      <div class="big" id="dis">No report yet</div>
+      <div class="mut" style="margin-top:6px">Confidence <span id="conf">--</span> · <span id="when">--</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="devs">
+  <div class="dev"><span class="ic">🧠</span><div><b>ESP32</b><span class="st"><span id="d1" class="dot"></span><span id="t1">--</span></span></div></div>
+  <div class="dev"><span class="ic">📷</span><div><b>ESP32-CAM</b><span class="st"><span id="d2" class="dot"></span><span id="t2">--</span></span></div></div>
+  <div class="dev"><span class="ic">⚫</span><div><b>IR sensor</b><span class="st"><span id="d3" class="dot"></span><span id="t3">--</span></span></div></div>
+  <div class="dev"><span class="ic">⚙️</span><div><b>Servo</b><span class="st"><span id="d4" class="dot"></span><span id="t4">--</span></span></div></div>
+  <div class="dev"><span class="ic">🌱</span><div><b>Soil sensor</b><span class="st"><span id="d5" class="dot"></span><span id="t5">--</span></span></div></div>
+</div>
+
+<div class="card full"><h2>Soil moisture trend (ADC, lower = wetter)</h2><canvas id="chart" height="70"></canvas></div>
+
+<div class="card full">
+  <div class="head2"><h2>Data report</h2><a class="btn" href="/api/export.csv">⬇ Download CSV</a></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Date &amp; time</th><th>Soil ADC</th><th>Moisture</th><th>Water</th><th>Prediction</th><th>Confidence</th><th>Photo</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const STREAM="{{ stream_url }}";
+const pretty=s=>(s||'').replace(/___/g,' - ').replace(/_/g,' ');
+const soilCls=s=>s.startsWith('VERY')?'wet':s==='MOIST'?'ok':'warn';
+const disCls=s=>/healthy/i.test(s)?'ok':/uncertain|no leaf|unreachable/i.test(s)?'warn':'bad';
+const CV={wet:'--b',ok:'--g',warn:'--a'};
+let chart, live=true, shown=0, tmr;
+function tween(to){clearInterval(tmr);tmr=setInterval(()=>{shown+=Math.sign(to-shown)*Math.max(1,Math.abs(to-shown)/6);if(Math.abs(to-shown)<1){shown=to;clearInterval(tmr);}$('pct').textContent=Math.round(shown)+'%';},40);}
+function dev(n,on,text){$('d'+n).className='dot '+(on===null?'':on?'on':'off');$('t'+n).textContent=text;}
+
+async function status(){
+  try{
+    const d=await (await fetch('/api/status')).json();
+    $('robot').textContent=d.esp_ok?d.robot:'ESP32 offline'; $('seen').textContent=d.last_seen||'--';
+    $('rdot').className='dot '+(d.esp_ok?'on':'off');
+    dev(1,d.esp_ok,d.esp_ok?'Online':'Offline');
+    dev(2,d.cam_ok,d.cam_ok?'Online':'Offline');
+    dev(3,d.esp_ok&&d.ir!==null,d.ir===null?'No data':d.ir?'Black line':'White surface');
+    dev(4,d.esp_ok,d.servo+'° · '+(d.servo>0?'Lowered':'Parked'));
+    if(d.adc!==null){
+      const c=soilCls(d.status);
+      dev(5,true,'Reading '+d.adc+(d.adc>=4090?' (very dry / in air)':''));
+      $('adc').textContent=d.adc; tween(d.pct);
+      $('sstat').textContent=d.status; $('sstat').className='big '+c;
+      $('gauge').style.setProperty('--p',d.pct); $('gauge').style.setProperty('--c','var('+CV[c]+')');
+      $('water').textContent=d.water>0?d.water+' ml':'None needed';
+      $('fill').style.height=Math.min(100,d.water/d.max_water*100)+'%';
+      $('wnote').textContent=d.water>0?'to reach about '+d.target+'% moisture':'Soil is moist enough';
+    }
+    $('busy').style.display=d.capturing?'inline-block':'none';
+  }catch(e){}
+}
+
+async function reports(){
+  const r=await (await fetch('/api/reports')).json();
+  if(r.length){
+    const l=r[0]; $('dis').textContent=pretty(l.disease); $('dis').className='big '+disCls(l.disease);
+    $('conf').textContent=l.confidence?(l.confidence*100).toFixed(1)+'%':'--'; $('when').textContent=l.ts;
+  }
+  $('rows').innerHTML=r.map(x=>`<tr><td>${x.ts}</td><td>${x.soil_adc}</td>
+    <td><span class="badge ${soilCls(x.soil_status)}">${x.soil_pct}% · ${x.soil_status}</span></td>
+    <td>${x.water_ml==null?'--':x.water_ml>0?x.water_ml+' ml':'None'}</td>
+    <td class="${disCls(x.disease)}">${pretty(x.disease)}</td>
+    <td>${x.confidence?(x.confidence*100).toFixed(1)+'%':'--'}</td>
+    <td>${x.image?`<a href="/captures/${x.image}" target="_blank"><img src="/captures/${x.image}"></a>`:''}</td></tr>`).join('');
+  const h=[...r].reverse();
+  const data={labels:h.map(x=>x.ts.slice(5,16)),datasets:[{data:h.map(x=>x.soil_adc),borderColor:'#4ade80',backgroundColor:'#4ade8033',fill:true,tension:.35}]};
+  const opt={plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fb0a0'},grid:{color:'#ffffff0d'}},y:{ticks:{color:'#8fb0a0'},grid:{color:'#ffffff0d'}}}};
+  if(!chart){chart=new Chart($('chart'),{type:'line',data:data,options:opt});}else{chart.data=data;chart.update();}
+}
+
+async function capture(){
+  $('capBtn').disabled=true;
+  await fetch('/api/capture_now',{method:'POST'});
+  setTimeout(()=>$('capBtn').disabled=false,4000);
+}
+function toggleLive(){live=!live;$('cam').src=live?STREAM+'?t='+Date.now():'';}
+
+status();reports();
+setInterval(status,1000);setInterval(reports,3000);
+</script>
+</body>
+</html>
